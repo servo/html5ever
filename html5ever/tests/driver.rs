@@ -13,6 +13,9 @@ use std::collections::HashMap;
 struct Sink {
     next_id: Cell<usize>,
     names: RefCell<HashMap<usize, &'static QualName>>,
+    /// The `shadowrootmode` value of each template that attached a
+    /// declarative shadow root.
+    shadow_modes: RefCell<Vec<String>>,
 }
 
 impl Sink {
@@ -99,6 +102,21 @@ impl TreeSink for Sink {
     fn remove_from_parent(&self, _target: &usize) {}
     fn reparent_children(&self, _node: &usize, _new_parent: &usize) {}
     fn mark_script_already_started(&self, _node: &usize) {}
+
+    fn attach_declarative_shadow(
+        &self,
+        _location: &usize,
+        _template: &usize,
+        attrs: &[Attribute],
+    ) -> bool {
+        let mode = attrs
+            .iter()
+            .find(|attr| attr.name.local == local_name!("shadowrootmode"))
+            .map(|attr| attr.value.to_string())
+            .expect("a shadowrootmode attribute");
+        self.shadow_modes.borrow_mut().push(mode);
+        true
+    }
 }
 
 #[test]
@@ -108,4 +126,24 @@ fn test_driver_interrupted_by_non_script() {
     let mut parser = driver::parse_document(Sink::default(), ParseOpts::default());
     parser.process(test_case.into());
     parser.finish();
+}
+
+#[test]
+fn declarative_shadow_root_modes_are_ascii_case_insensitive() {
+    // https://github.com/servo/html5ever/issues/814
+    let modes = [
+        "open", "OPEN", "OpEn", "closed", "CLOSED", "cLoSeD", "", " open", "open ", "openx",
+        "invalid",
+    ];
+    let html: String = modes
+        .iter()
+        .map(|mode| format!("<div><template shadowrootmode=\"{mode}\"></template></div>"))
+        .collect();
+    let sink = driver::parse_document(Sink::default(), ParseOpts::default()).one(html);
+    // Only the open and closed keywords attach, in any ASCII case; the
+    // value reaches the sink unchanged.
+    assert_eq!(
+        *sink.shadow_modes.borrow(),
+        ["open", "OPEN", "OpEn", "closed", "CLOSED", "cLoSeD"]
+    );
 }
