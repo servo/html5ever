@@ -60,6 +60,18 @@ impl fmt::Debug for ExpandedName<'_> {
     }
 }
 
+impl PartialEq<QualName> for ExpandedName<'_> {
+    fn eq(&self, other: &QualName) -> bool {
+        *self.ns == other.ns && *self.local == other.local
+    }
+}
+
+impl PartialEq<ExpandedName<'_>> for QualName {
+    fn eq(&self, other: &ExpandedName<'_>) -> bool {
+        other == self
+    }
+}
+
 #[must_use]
 #[derive(Debug, PartialEq)]
 pub enum TokenizerResult<Handle> {
