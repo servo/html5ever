@@ -13,6 +13,8 @@ use std::collections::HashMap;
 struct Sink {
     next_id: Cell<usize>,
     names: RefCell<HashMap<usize, &'static QualName>>,
+    allow_declarative_shadow: bool,
+    attached_shadows: RefCell<Vec<Vec<Attribute>>>,
 }
 
 impl Sink {
@@ -99,6 +101,20 @@ impl TreeSink for Sink {
     fn remove_from_parent(&self, _target: &usize) {}
     fn reparent_children(&self, _node: &usize, _new_parent: &usize) {}
     fn mark_script_already_started(&self, _node: &usize) {}
+
+    fn allow_declarative_shadow_roots(&self, _intended_parent: &usize) -> bool {
+        self.allow_declarative_shadow
+    }
+
+    fn attach_declarative_shadow(
+        &self,
+        _location: &usize,
+        _template: &usize,
+        attrs: &[Attribute],
+    ) -> bool {
+        self.attached_shadows.borrow_mut().push(attrs.to_vec());
+        true
+    }
 }
 
 #[test]
@@ -108,4 +124,32 @@ fn test_driver_interrupted_by_non_script() {
     let mut parser = driver::parse_document(Sink::default(), ParseOpts::default());
     parser.process(test_case.into());
     parser.finish();
+}
+
+#[test]
+fn test_declarative_shadowrootmode_ascii_case_insensitive() {
+    for mode in ["open", "OPEN", "OpEn", "closed", "CLOSED", "cLoSeD"] {
+        let html = format!("<div><template shadowrootmode=\"{mode}\"><b>ok</b></template></div>");
+        let sink = Sink {
+            allow_declarative_shadow: true,
+            ..Default::default()
+        };
+        let sink = driver::parse_document(sink, ParseOpts::default()).one(html);
+        let attached = sink.attached_shadows.borrow();
+        assert_eq!(attached.len(), 1, "expected shadow root for mode {mode:?}");
+        assert_eq!(attached[0][0].value.as_ref(), mode);
+    }
+
+    for mode in ["", " open", "open ", "invalid", "openx", "closedx"] {
+        let html = format!("<div><template shadowrootmode=\"{mode}\"><b>no</b></template></div>");
+        let sink = Sink {
+            allow_declarative_shadow: true,
+            ..Default::default()
+        };
+        let sink = driver::parse_document(sink, ParseOpts::default()).one(html);
+        assert!(
+            sink.attached_shadows.borrow().is_empty(),
+            "unexpected shadow root for mode {mode:?}"
+        );
+    }
 }
