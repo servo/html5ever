@@ -97,14 +97,6 @@ tb: tests1.dat-43
 tb: tests1.dat-46
 tb: html5test-com.dat-11
 
-# `<search>` needs to be a special element
-# See https://github.com/servo/html5ever/issues/822.
-tb: search-element.dat-3
-tb: search-element.dat-4
-tb: search-element.dat-5
-tb: search-element.dat-6
-tb: search-element.dat-7
-
 # We need to adapt html5ever to the sepc changes in whatwg/html#3178.
 tb: template.dat-43
 tb: template.dat-44
