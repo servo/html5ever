@@ -18,7 +18,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::io::BufRead;
 use std::path::Path;
-use std::{fs, io, iter, mem};
+use std::{fs, io, iter};
 
 use html5ever::tendril::{StrTendril, TendrilSink};
 use html5ever::{parse_document, parse_fragment, ParseOpts};
@@ -30,47 +30,37 @@ mod util {
     pub mod runner;
 }
 
-fn parse_tests<It: Iterator<Item = String>>(mut lines: It) -> Vec<HashMap<String, String>> {
+fn parse_tests<It: Iterator<Item = String>>(lines: It) -> Vec<HashMap<String, String>> {
     let mut tests = vec![];
     let mut test = HashMap::new();
-    let mut key: Option<String> = None;
-    let mut val = String::new();
+    let mut key = String::new();
 
-    macro_rules! finish_val ( () => (
-        match key.take() {
-            None => (),
-            Some(key) => {
-                assert!(test.insert(key, mem::take(&mut val)).is_none());
-            }
-        }
-    ));
-
-    macro_rules! finish_test ( () => (
+    let mut push_test = |test: &mut HashMap<_, _>| {
         if !test.is_empty() {
-            tests.push(mem::take(&mut test));
+            tests.push(std::mem::take(test));
         }
-    ));
+    };
 
-    loop {
-        match lines.next() {
-            None => break,
-            Some(line) => {
-                if let Some(rest) = line.strip_prefix('#') {
-                    finish_val!();
-                    if line == "#data" {
-                        finish_test!();
-                    }
-                    key = Some(rest.to_owned());
-                } else {
-                    val.push_str(&line);
-                    val.push('\n');
-                }
-            },
+    for line in lines {
+        if let Some(rest) = line.strip_prefix('#') {
+            // If the previous key was `#document` we were reading the test body from
+            // the previous test and have encountered the first bit of metadata from the
+            // next test.
+            if key == "document" {
+                push_test(&mut test);
+            }
+
+            key = rest.to_owned();
+            assert!(!test.contains_key(&key));
+            test.insert(key.clone(), String::new());
+        } else if !key.is_empty() {
+            let entry: &mut String = test.entry(key.clone()).or_default();
+            entry.push_str(&line);
+            entry.push('\n');
         }
     }
 
-    finish_val!();
-    finish_test!();
+    push_test(&mut test);
     tests
 }
 
