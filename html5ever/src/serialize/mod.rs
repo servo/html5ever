@@ -107,17 +107,29 @@ impl<Wr: Write> HtmlSerializer<Wr> {
         // branching below, when not in attribute mode, just look for the another of the
         // escaped characters.
         let maybe_quote = if attr_mode { b'"' } else { b'<' };
-        let find_next_escaped_character = |slice: &[u8]| {
-            // Use highly-optimized memchr to find the next character that needs to be escaped.
-            // Doing this twice is *much* faster than walking the string by characters.
-            let result = memchr3(maybe_quote, b'<', b'>', slice).unwrap_or(slice.len());
-            memchr2(b'&', 0xC2, &slice[..result]).unwrap_or(result)
-        };
 
         let bytes = text.as_bytes();
         let mut search_start = 0;
+        // Absolute index of the next quote/angle bracket, once found. Caching it
+        // keeps the scan linear: without this, text containing many `&` or
+        // non-breaking spaces but no `<`, `>` or `"` rescans the whole remainder
+        // for every escaped character.
+        let mut next_quote_or_angle: Option<usize> = None;
         while search_start < text.len() {
-            let next_special = find_next_escaped_character(&bytes[search_start..]) + search_start;
+            // Use highly-optimized memchr to find the next character that needs
+            // to be escaped. Doing this twice is *much* faster than walking the
+            // string by characters.
+            let quote_or_angle = match next_quote_or_angle {
+                Some(index) if index >= search_start => index,
+                _ => {
+                    let index = memchr3(maybe_quote, b'<', b'>', &bytes[search_start..])
+                        .map_or(bytes.len(), |offset| search_start + offset);
+                    next_quote_or_angle = Some(index);
+                    index
+                },
+            };
+            let next_special = memchr2(b'&', 0xC2, &bytes[search_start..quote_or_angle])
+                .map_or(quote_or_angle, |offset| search_start + offset);
 
             // Write all text before the search result unconditionally.
             self.writer.write_all(&bytes[search_start..next_special])?;
@@ -285,5 +297,49 @@ impl<Wr: Write> Serializer for HtmlSerializer<Wr> {
         self.writer.write_all(b" ")?;
         self.writer.write_all(data.as_bytes())?;
         self.writer.write_all(b">")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn escape(text: &str, attr_mode: bool) -> String {
+        let mut out = Vec::new();
+        {
+            let mut ser = HtmlSerializer::new(&mut out, SerializeOpts::default());
+            ser.write_escaped(text, attr_mode).unwrap();
+        }
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn write_escaped_text() {
+        assert_eq!(escape("plain", false), "plain");
+        assert_eq!(
+            escape("a&b<c>d\"e\u{a0}f", false),
+            "a&amp;b&lt;c&gt;d\"e&nbsp;f"
+        );
+        // Many escapable characters with no angle bracket after them: this is
+        // the input shape that used to rescan the remainder on every escape.
+        assert_eq!(escape(&"&".repeat(1000), false), "&amp;".repeat(1000));
+        assert_eq!(escape(&"\u{a0}".repeat(1000), false), "&nbsp;".repeat(1000));
+        // Escapes on both sides of an angle bracket.
+        assert_eq!(
+            escape("&&<&&>&&", false),
+            "&amp;&amp;&lt;&amp;&amp;&gt;&amp;&amp;"
+        );
+        // 0xC2 not followed by 0xA0 is not a non-breaking space.
+        assert_eq!(escape("\u{80}&\u{80}", false), "\u{80}&amp;\u{80}");
+    }
+
+    #[test]
+    fn write_escaped_attribute() {
+        assert_eq!(
+            escape("a&b<c>d\"e\u{a0}f", true),
+            "a&amp;b&lt;c&gt;d&quot;e&nbsp;f"
+        );
+        assert_eq!(escape(&"&".repeat(1000), true), "&amp;".repeat(1000));
+        assert_eq!(escape("\"&\"&", true), "&quot;&amp;&quot;&amp;");
     }
 }
