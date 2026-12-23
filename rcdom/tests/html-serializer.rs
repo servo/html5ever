@@ -247,19 +247,25 @@ test!(attr_ns_3, r#"<svg xmlns:xlink="bleh"></svg>"#);
 test!(attr_ns_4, r#"<svg xlink:href="bleh"></svg>"#);
 
 test!(processing_instruction_1, r#"<?target>"#, r#"<?target ?>"#);
-
-test!(processing_instruction_2, r#"<?target?>"#, r#"<?target ?>"#);
-
-test!(processing_instruction_3, r#"<?target >"#, r#"<?target ?>"#);
-
+test!(
+    processing_instruction_2,
+    r#"<?target data>"#,
+    r#"<?target data?>"#
+);
+test!(processing_instruction_3, r#"<?target?>"#, r#"<?target ?>"#);
 test!(
     processing_instruction_4,
+    r#"<?target data?>"#,
+    r#"<?target data?>"#
+);
+test!(processing_instruction_5, r#"<?target >"#, r#"<?target ?>"#);
+test!(
+    processing_instruction_6,
     r#"<?target ??>"#,
     r#"<?target ??>"#
 );
-
 test!(
-    processing_instruction_5,
+    processing_instruction_7,
     r#"<?target  ?>"#,
     r#"<?target ?>"#
 );

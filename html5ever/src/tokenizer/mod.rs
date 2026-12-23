@@ -639,7 +639,7 @@ impl<Sink: TokenSink> Tokenizer<Sink> {
         comment.push_char('?');
         // The spec doesn't specify what should happen to the temporary buffer after conversion, but
         // nothing uses it afterwards so it should be fine to clear it
-        comment.push_tendril(&mem::take(&mut *self.temp_buf.borrow_mut()));
+        comment.push_tendril(&self.temp_buf.take());
     }
 
     fn emit_current_processing_instruction(&self) {
