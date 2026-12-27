@@ -1,0 +1,188 @@
+#data
+<math><annotation-xml encoding="text/html"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="text/html"
+|         <svg svg>
+|           <svg style>
+|         <img>
+|           src="x"
+
+#data
+<math><annotation-xml encoding="text/html"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document-fragment
+body
+#document
+| <math math>
+|   <math annotation-xml>
+|     encoding="text/html"
+|     <svg svg>
+|       <svg style>
+|     <img>
+|       src="x"
+
+#data
+<math><annotation-xml encoding="TEXT/HTML"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="TEXT/HTML"
+|         <svg svg>
+|           <svg style>
+|         <img>
+|           src="x"
+
+#data
+<math><annotation-xml encoding="application/xhtml+xml"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="application/xhtml+xml"
+|         <svg svg>
+|           <svg style>
+|         <img>
+|           src="x"
+
+#data
+<math><annotation-xml encoding="Application/XHTML+XML"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="Application/XHTML+XML"
+|         <svg svg>
+|           <svg style>
+|         <img>
+|           src="x"
+
+#data
+<math><annotation-xml encoding="application/mathml-presentation+xml"><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="application/mathml-presentation+xml"
+|         <svg svg>
+|           <svg style>
+|     <img>
+|       src="x"
+
+#data
+<math><annotation-xml><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         <svg svg>
+|           <svg style>
+|     <img>
+|       src="x"
+
+#data
+<math><annotation-xml encoding=" text/html "><svg><style><img src=x></style></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding=" text/html "
+|         <svg svg>
+|           <svg style>
+|     <img>
+|       src="x"
+
+#data
+<svg><annotation-xml encoding="text/html"><g><img src=x></g></annotation-xml></svg>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       <svg annotation-xml>
+|         encoding="text/html"
+|         <svg g>
+|     <img>
+|       src="x"
+
+#data
+<math><annotation-xml encoding="text/html"><svg><font color=red>x</font></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="text/html"
+|         <svg svg>
+|         <font>
+|           color="red"
+|           "x"
+
+#data
+<math><annotation-xml encoding="text/html"><svg></br></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="text/html"
+|         <svg svg>
+|         <br>
+
+#data
+<p><math><annotation-xml encoding="text/html"><svg><div>x</div></svg></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <p>
+|       <math math>
+|         <math annotation-xml>
+|           encoding="text/html"
+|           <svg svg>
+|           <div>
+|             "x"
+
+#data
+<p><math><annotation-xml encoding="text/html"><div>x</div></annotation-xml></math>
+#errors
+#document
+| <html>
+|   <head>
+|   <body>
+|     <p>
+|       <math math>
+|         <math annotation-xml>
+|           encoding="text/html"
+|           <div>
+|             "x"

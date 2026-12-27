@@ -1926,11 +1926,28 @@ where
         }
     }
 
+    fn current_node_stops_foreign_breakout(&self) -> bool {
+        let current = self.current_node();
+        let is_annotation_xml = {
+            let elem_name = self.sink.elem_name(&current);
+            let name = elem_name.expanded();
+            if *name.ns == ns!(html)
+                || mathml_text_integration_point(name)
+                || svg_html_integration_point(name)
+            {
+                return true;
+            }
+            name == expanded_name!(mathml "annotation-xml")
+        };
+        is_annotation_xml
+            && self
+                .sink
+                .is_mathml_annotation_xml_integration_point(&current)
+    }
+
     fn unexpected_start_tag_in_foreign_content(&self, tag: Tag) -> ProcessResult<Handle> {
         self.unexpected(&tag);
-        while !self.current_node_in(|n| {
-            *n.ns == ns!(html) || mathml_text_integration_point(n) || svg_html_integration_point(n)
-        }) {
+        while !self.current_node_stops_foreign_breakout() {
             self.pop();
         }
         self.step(self.mode.get(), Token::Tag(tag))

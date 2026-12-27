@@ -13,6 +13,7 @@ use std::collections::HashMap;
 struct Sink {
     next_id: Cell<usize>,
     names: RefCell<HashMap<usize, &'static QualName>>,
+    mathml_annotation_xml_checks: Cell<usize>,
 }
 
 impl Sink {
@@ -99,6 +100,17 @@ impl TreeSink for Sink {
     fn remove_from_parent(&self, _target: &usize) {}
     fn reparent_children(&self, _node: &usize, _new_parent: &usize) {}
     fn mark_script_already_started(&self, _node: &usize) {}
+
+    fn is_mathml_annotation_xml_integration_point(&self, handle: &usize) -> bool {
+        assert_eq!(
+            self.elem_name(handle),
+            expanded_name!(mathml "annotation-xml"),
+            "is_mathml_annotation_xml_integration_point must only be called for MathML annotation-xml elements"
+        );
+        self.mathml_annotation_xml_checks
+            .set(self.mathml_annotation_xml_checks.get() + 1);
+        false
+    }
 }
 
 #[test]
@@ -108,4 +120,24 @@ fn test_driver_interrupted_by_non_script() {
     let mut parser = driver::parse_document(Sink::default(), ParseOpts::default());
     parser.process(test_case.into());
     parser.finish();
+}
+
+#[test]
+fn test_mathml_annotation_xml_integration_point_called_only_for_mathml_annotation_xml() {
+    // https://github.com/servo/html5ever/issues/820
+    let mut mathml_parser = driver::parse_document(Sink::default(), ParseOpts::default());
+    mathml_parser.process(
+        "<math><annotation-xml encoding=\"text/html\"><svg><style><img src=x></style></svg></annotation-xml></math>"
+            .into(),
+    );
+    let mathml_sink = mathml_parser.finish();
+    assert_eq!(mathml_sink.mathml_annotation_xml_checks.get(), 1);
+
+    let mut svg_parser = driver::parse_document(Sink::default(), ParseOpts::default());
+    svg_parser.process(
+        "<svg><annotation-xml encoding=\"text/html\"><g><img src=x></g></annotation-xml></svg>"
+            .into(),
+    );
+    let svg_sink = svg_parser.finish();
+    assert_eq!(svg_sink.mathml_annotation_xml_checks.get(), 0);
 }
